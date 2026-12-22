@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoltSense - EV Battery Intelligence</title>
+<link rel="stylesheet" href="/static/vendor/leaflet.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div><h1>⚡ VoltSense</h1><p>EV battery intelligence &amp; charging optimisation</p></div>
+  <label>Vehicle <select id="vehicle"></select></label>
+</header>
+<nav id="tabs">
+  <button class="active" data-tab="health">Battery health</button>
+  <button data-tab="trip">Trip &amp; chargers</button>
+  <button data-tab="smart">Smart charging</button>
+  <button data-tab="predict">Demand forecast</button>
+</nav>
+<div id="error" role="alert" hidden></div>
+<main>
+
+<section id="health" class="tab active">
+  <div class="bar">
+    <label>Demo scenario <select id="scenario">
+      <option value="healthy">Healthy pack</option><option value="aged">Aged pack</option><option value="overheating">Cooling fault</option>
+    </select></label>
+    <button id="live">▶ Live stream</button>
+    <label>Charge cycles (for CSV) <input id="cycles" type="number" value="300" min="0" max="10000"></label>
+    <label>Upload CSV <input id="csv" type="file" accept=".csv"></label>
+    <a href="/api/sample.csv">Sample CSV</a>
+    <button id="print">Print report</button>
+  </div>
+  <div class="cards" id="kpis"></div>
+  <p id="liveStatus" class="note" hidden></p>
+  <div class="grid">
+    <div class="panel"><h3>Pack temperature (°C)</h3><canvas id="cTemp"></canvas></div>
+    <div class="panel"><h3>Pack voltage (V)</h3><canvas id="cVolt"></canvas></div>
+    <div class="panel"><h3>State of charge (%)</h3><canvas id="cSoc"></canvas></div>
+    <div class="panel"><h3>Projected SOH by charge cycle (%)</h3><canvas id="cLife"></canvas></div>
+    <div class="panel"><h3>Alerts</h3><ul id="alerts"></ul></div>
+    <div class="panel"><h3>Recommendations</h3><ul id="tips"></ul><p class="note" id="sohDetail"></p></div>
+  </div>
+</section>
+
+<section id="trip" class="tab">
+  <div class="split">
+    <form id="tripForm" class="panel">
+      <label>From <select id="from"></select></label>
+      <label>To <select id="to"></select></label>
+      <p class="note">Or click the map to set the <select id="pick"><option value="from">start</option><option value="to">destination</option></select>
+        <button type="button" id="locate">Use my location</button></p>
+      <label>Battery now: <output></output>%<input name="soc" type="range" min="5" max="100" value="55"></label>
+      <label>Keep in reserve: <output></output>%<input name="reserve" type="range" min="5" max="30" value="15"></label>
+      <label>Charge up to at most: <output></output>%<input name="target" type="range" min="60" max="100" value="80"></label>
+      <label>Average speed: <output></output> km/h<input name="speed_kmh" type="range" min="30" max="120" value="70"></label>
+      <label>Outside temperature: <output></output> °C<input name="temp_c" type="range" min="0" max="48" value="28"></label>
+      <label>Passengers + luggage: <output></output> kg<input name="load_kg" type="range" min="50" max="500" step="10" value="150"></label>
+      <label>Minimum charger power <select name="min_power_kw"><option value="0">Any</option><option value="25" selected>25 kW+</option><option value="50">50 kW+</option></select></label>
+      <label class="inline"><input name="ac_on" type="checkbox" checked> Air conditioning on</label>
+      <label class="inline"><input id="useSoh" type="checkbox" checked> Use estimated SOH (<span id="sohNow">100</span>%)</label>
+      <button class="primary">Plan trip</button>
+    </form>
+    <div>
+      <div id="map"></div>
+      <div class="cards" id="tripKpis"></div>
+      <p id="tripMsg" class="note"></p>
+    </div>
+  </div>
+  <div class="panel"><h3>Recommended charging stops</h3><div id="stops" class="scroll">Plan a trip to see stops.</div></div>
+  <div class="panel"><h3>Stations along the route</h3><div id="stations" class="scroll"></div></div>
+</section>
+
+<section id="smart" class="tab">
+  <form id="smartForm" class="panel row">
+    <label>Current % <input name="soc" type="number" min="0" max="100" value="25"></label>
+    <label>Target % <input name="target" type="number" min="1" max="100" value="80"></label>
+    <label>Charger kW <input name="charger_kw" type="number" min="1" max="22" step="0.1" value="7.2"></label>
+    <label>Plug in at <input name="plug_in_hour" type="time" step="1800" value="18:00"></label>
+    <label>Ready by <input name="ready_by_hour" type="time" step="1800" value="08:00"></label>
+    <button class="primary">Optimise</button>
+  </form>
+  <div class="cards" id="smartKpis"></div>
+  <div class="panel"><h3>Charging timeline</h3><div id="timeline"></div>
+    <p class="note">Green = charge in this half hour. Tariff is an illustrative time-of-day rate in ₹/kWh. Charger power is capped by the vehicle's AC limit.</p></div>
+</section>
+
+<section id="predict" class="tab">
+  <form id="demandForm" class="panel">
+    <label>Daily distance in km, oldest first (at least 7 days)
+      <textarea name="daily" rows="3">32, 41, 38, 35, 52, 90, 20, 34, 44, 37, 39, 58, 104, 18</textarea></label>
+    <label>Current battery % <input name="soc" type="number" min="0" max="100" value="60"></label>
+    <button class="primary">Forecast next 7 days</button>
+  </form>
+  <div class="cards" id="demandKpis"></div>
+  <div class="panel"><h3>Predicted battery level at end of day (%)</h3><canvas id="cDemand"></canvas><div id="demandTable" class="scroll"></div></div>
+</section>
+</main>
+<footer>Prototype for demonstration only - not a safety system. Estimates use simplified models and simulated telemetry.</footer>
+<script src="/static/vendor/leaflet.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
