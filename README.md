@@ -51,3 +51,7 @@ Choose the matching vehicle before uploading.
 ## Next steps
 Train SOH/RUL models on public datasets (NASA, CALCE), read real data over OBD-II/CAN,
 add elevation-aware range, and add user accounts with stored history.
+
+## Demo
+<img width="1280" height="977" alt="ev-dashboard-preview" src="https://github.com/user-attachments/assets/dbb1e97a-faa9-4752-a75d-9d739fbbf8a9" />
+
